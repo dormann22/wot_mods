@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoT hangok – dashboard</title>
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+<link rel="icon" type="image/png" sizes="24x24" href="/favicon-24.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+<link rel="icon" type="image/png" sizes="128x128" href="/favicon-128.png">
+<link rel="icon" type="image/png" sizes="256x256" href="/favicon-256.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e1116; --panel: #161b22; --panel2: #1c232d; --line: #2a3340;
+    --text: #e6edf3; --muted: #8b98a8; --accent: #f2a93b; --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+    --radius: 12px;
+    font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  button, input { font: inherit; color: inherit; }
+  header {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px;
+    padding: 12px 24px; background: rgb(14 17 22 / .85); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  header h1 { display: flex; align-items: center; gap: 8px; }
+  .logo { width: 26px; height: 26px; }
+  .tabs, .seg { display: flex; gap: 4px; background: var(--panel); padding: 4px; border-radius: 10px; border: 1px solid var(--line); }
+  .tabs button, .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+  .tabs button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--panel2); color: var(--text); box-shadow: 0 1px 0 #ffffff10 inset; }
+  .grow { flex: 1; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .stamp { color: var(--muted); font-size: 12px; }
+  main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  .card .v { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .card .v small { font-size: 14px; color: var(--muted); font-weight: 400; }
+  .bar { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ffd27a); border-radius: 3px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: var(--muted); }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--text); background: #f2a93b1a; }
+  .search { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 240px; }
+  .search:focus { outline: 2px solid #f2a93b66; }
+  details.group { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
+  details.group > summary { list-style: none; display: grid; grid-template-columns: 14px 1fr 220px 90px; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; }
+  details.group > summary::-webkit-details-marker { display: none; }
+  details.group > summary::before { content: "›"; color: var(--muted); transition: transform .15s; font-size: 18px; line-height: 1; }
+  details.group[open] > summary::before { transform: rotate(90deg); }
+  details.group > summary:hover { background: var(--panel2); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .gname { font-weight: 600; }
+  .gmeta { color: var(--muted); font-size: 12px; text-align: right; }
+  .rows { border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 36px 1fr auto auto; gap: 12px; align-items: center; padding: 6px 16px; border-bottom: 1px solid #ffffff08; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: #ffffff05; }
+  .row.never .name { color: var(--muted); }
+  .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; display: grid; place-items: center; font-size: 11px; }
+  .play:hover, .play.on { border-color: var(--accent); color: var(--accent); }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name em { color: var(--muted); font-style: normal; font-size: 12px; margin-left: 6px; }
+  .count { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 36px; text-align: right; }
+  .count.zero { color: var(--muted); font-weight: 400; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.warn { color: var(--warn); border-color: #d2992255; }
+  .tag.bad { color: var(--bad); border-color: #f8514955; }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .match { transition: border-color .15s, transform .15s; }
+  .match:hover { border-color: #f2a93b55; }
+  details.group.match > summary { grid-template-columns: 14px 132px minmax(0,1fr) auto; gap: 18px; padding: 14px 20px; }
+  .match .tags { justify-content: flex-start; margin-top: 10px; gap: 6px; }
+  .match .tag { padding: 3px 10px; background: var(--panel2); color: var(--text); }
+  .match .tag b { margin-left: 6px; color: var(--accent); }
+  .pill { background: #f2a93b1a; color: var(--accent); border: 1px solid #f2a93b44; border-radius: 999px; padding: 6px 14px; font-weight: 600; white-space: nowrap; }
+  .pill small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .count { white-space: nowrap; }
+  .tank { width: 132px; height: 82px; object-fit: contain; background: radial-gradient(circle at 50% 70%, #ffffff10, transparent 70%); border-radius: 8px; }
+  .mtitle { font-weight: 650; font-size: 18px; letter-spacing: .2px; }
+  .msub { margin-top: 2px; }
+  .msub { color: var(--muted); font-size: 12px; }
+  .mbody { border-top: 1px solid var(--line); padding: 12px 16px; }
+  .sub { margin-top: 10px; }
+  .sub h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 12px 0 4px; }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .empty { color: var(--muted); padding: 40px; text-align: center; }
+  .loading { display: grid; place-items: center; height: 60vh; color: var(--muted); gap: 12px; }
+  .spinner { width: 34px; height: 34px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  pre.err { white-space: pre-wrap; color: var(--bad); background: var(--panel); padding: 16px; border-radius: var(--radius); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="/favicon-64.png" alt="" class="logo">WoT <span>hangok</span></h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="osszesito" aria-selected="true">Összesítő</button>
+    <button role="tab" data-tab="meccsek" aria-selected="false">Meccsek</button>
+  </nav>
+  <div class="grow"></div>
+  <span class="stamp" id="stamp"></span>
+  <button class="btn" id="refresh">↻ Frissítés</button>
+</header>
+<main id="main"><div class="loading"><div class="spinner"></div>Feldolgozás… (az első alkalommal tovább tart)</div></main>
+
+<script>
+const S = { tab: 'osszesito', group: 'kat', filter: 'mind', q: '', mq: '', mview: {}, open: new Set(), data: null };
+const audio = new Audio(); let playingBtn = null;
+
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : String(k));
+  return e;
+}
+const fmtDate = t => new Date(t * 1000).toLocaleString('hu-HU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+const fmtTime = t => new Date(t * 1000).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const catColor = c => `hsl(${(S.data.kategoriak.indexOf(c) * 47) % 360} 70% 60%)`;
+
+function playBtn(id) {
+  if (id === '' || id == null) return h('span');
+  const b = h('button', { class: 'play', title: 'Lejátszás', onclick: e => {
+    e.preventDefault(); e.stopPropagation();
+    if (playingBtn === b && !audio.paused) { audio.pause(); return; }
+    audio.src = `/wav/${id}.wav`; audio.play();
+    if (playingBtn) { playingBtn.classList.remove('on'); playingBtn.textContent = '▶'; }
+    playingBtn = b; b.classList.add('on'); b.textContent = '■';
+  } }, '▶');
+  return b;
+}
+audio.onpause = audio.onended = () => { if (playingBtn) { playingBtn.classList.remove('on'); playingBtn.textContent = '▶'; } };
+
+function soundLabel(snd) {
+  return snd && snd.nev ? snd.nev : `Névtelen hang #${snd ? snd.id : '?'}`;
+}
+
+// ---------- derived data ----------
+function derive(d) {
+  const byId = new Map(d.hangok.map(s => [s.id, s]));
+  const plays = d.lejatszasok;
+  const sure = plays.filter(p => p.allapot === 'biztos');
+  const count = new Map(), countCat = new Map(), maybe = new Map(), last = new Map();
+  for (const p of sure) {
+    count.set(p.id, (count.get(p.id) || 0) + 1);
+    const k = p.kat + '|' + p.id; countCat.set(k, (countCat.get(k) || 0) + 1);
+    last.set(p.id, Math.max(last.get(p.id) || 0, p.t));
+  }
+  for (const p of plays) if (p.allapot === 'bizonytalan') maybe.set(p.id, (maybe.get(p.id) || 0) + 1);
+  return { byId, plays, sure, count, countCat, maybe, last };
+}
+
+// ---------- summary tab ----------
+function passes(snd, D) {
+  const n = D.count.get(snd.id) || 0;
+  if (S.filter === 'szolt' && !n) return false;
+  if (S.filter === 'meg_nem' && n) return false;
+  if (S.filter === 'talan' && !D.maybe.get(snd.id)) return false;
+  if (S.q) {
+    const hay = `${snd.nev} ${snd.id} ${snd.esemenyek.join(' ')}`.toLowerCase();
+    if (!hay.includes(S.q.toLowerCase())) return false;
+  }
+  return true;
+}
+
+function soundRow(snd, n, D, extra) {
+  const m = D.maybe.get(snd.id);
+  return h('div', { class: 'row' + (n ? '' : ' never') }, playBtn(snd.id),
+    h('div', { class: 'name', title: snd.esemenyek.join(', ') }, soundLabel(snd)),
+    h('div', { class: 'tags' }, extra, m ? h('span', { class: 'tag warn' }, `+${m} bizonytalan`) : null,
+      D.last.get(snd.id) ? h('span', { class: 'time' }, fmtDate(D.last.get(snd.id))) : null),
+    h('div', { class: 'count' + (n ? '' : ' zero') }, n ? `${n}×` : '—'));
+}
+
+function renderSummary(d, D) {
+  const total = d.hangok.length, heard = d.hangok.filter(s => D.count.get(s.id)).length;
+  const unsure = D.plays.filter(p => p.allapot === 'bizonytalan').length;
+  const missed = D.plays.filter(p => p.allapot === 'nincs_talalat' || p.allapot === 'nincs_felvetel').length;
+  const stat = (k, v, sub, bar) => h('div', { class: 'card' }, h('div', { class: 'k' }, k),
+    h('div', { class: 'v' }, v, sub ? h('small', {}, ' ' + sub) : null),
+    bar != null ? h('div', { class: 'bar' }, h('i', { style: `width:${bar}%` })) : null);
+  const stats = h('section', { class: 'stats' },
+    stat('Már szólt', heard, `/ ${total} hang`, total ? heard / total * 100 : 0),
+    stat('Még nem szólt', total - heard, 'hang'),
+    stat('Lejátszás', D.sure.length, 'biztos'),
+    stat('Meccs', d.meccsek.length, D.plays.some(p => p.meccs == null) ? '+ replay nélküli' : ''),
+    stat('Bizonytalan / nem azonosított', unsure + missed, ''));
+
+  const seg = h('div', { class: 'seg' },
+    [['kat', 'Kategória szerint'], ['mind', 'Összes hang']].map(([k, t]) =>
+      h('button', { 'aria-pressed': S.group === k, onclick: () => { S.group = k; render(); } }, t)));
+  const chips = [['mind', 'Mind'], ['szolt', 'Szólt'], ['meg_nem', 'Még nem szólt'], ['talan', 'Bizonytalan']].map(([k, t]) =>
+    h('button', { class: 'chip', 'aria-pressed': S.filter === k, onclick: () => { S.filter = k; render(); } }, t));
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Keresés név, esemény, azonosító…', value: S.q,
+    oninput: e => { S.q = e.target.value; renderList(); } });
+  const list = h('div', { id: 'list' });
+  function renderList() {
+    list.replaceChildren();
+    if (S.group === 'mind') {
+      const rows = d.hangok.filter(s => passes(s, D))
+        .sort((a, b) => (D.count.get(b.id) || 0) - (D.count.get(a.id) || 0) || soundLabel(a).localeCompare(soundLabel(b), 'hu'))
+        .map(s => soundRow(s, D.count.get(s.id) || 0, D,
+          s.kat.map(c => h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${catColor(c)}` }), c))));
+      list.append(rows.length ? h('div', { class: 'card', style: 'padding:0' }, rows) : h('div', { class: 'empty' }, 'Nincs találat.'));
+      return;
+    }
+    for (const cat of d.kategoriak) {
+      const members = d.hangok.filter(s => s.kat.includes(cat));
+      if (!members.length) continue;
+      const shown = members.filter(s => passes(s, D));
+      if (!shown.length && (S.filter !== 'mind' || S.q)) continue;
+      const n = s => D.countCat.get(cat + '|' + s.id) || 0;
+      const heardIn = members.filter(n).length;
+      const playsIn = D.sure.filter(p => p.kat === cat).length;
+      const key = 'k:' + cat;
+      const det = h('details', { class: 'group', open: S.open.has(key),
+        ontoggle: e => e.target.open ? S.open.add(key) : S.open.delete(key) },
+        h('summary', {}, h('div', { class: 'gname' }, h('span', { class: 'dot', style: `background:${catColor(cat)}` }), cat),
+          h('div', {}, h('div', { class: 'gmeta' }, `${heardIn} / ${members.length} hang szólt`),
+            h('div', { class: 'bar' }, h('i', { style: `width:${heardIn / members.length * 100}%` }))),
+          h('div', { class: 'count' }, `${playsIn}×`)),
+        h('div', { class: 'rows' }, shown.sort((a, b) => n(b) - n(a) || soundLabel(a).localeCompare(soundLabel(b), 'hu'))
+          .map(s => soundRow(s, n(s), D))));
+      list.append(det);
+    }
+    if (!list.children.length) list.append(h('div', { class: 'empty' }, 'Nincs találat.'));
+  }
+  renderList();
+  return [stats, h('div', { class: 'toolbar' }, seg, ...chips, h('div', { class: 'grow' }), search), list];
+}
+
+// ---------- matches tab ----------
+function playRow(p, D, start, showCat = true) {
+  const snd = D.byId.get(p.id);
+  const badge = p.allapot === 'bizonytalan' ? h('span', { class: 'tag warn' }, 'bizonytalan')
+    : p.allapot === 'nincs_talalat' ? h('span', { class: 'tag bad' }, 'nem azonosított')
+    : p.allapot === 'nincs_felvetel' ? h('span', { class: 'tag bad' }, 'nincs felvétel') : null;
+  return h('div', { class: 'row' }, playBtn(p.id),
+    h('div', { class: 'name', title: p.esemeny }, snd ? soundLabel(snd) : 'Ismeretlen hang', h('em', {}, p.esemeny.replace(/^vo_/, '').replaceAll('_', ' '))),
+    h('div', { class: 'tags' }, badge, showCat && h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${catColor(p.kat)}` }), p.kat)),
+    h('div', { class: 'time' }, start ? mmss(p.t - start) : fmtTime(p.t)));
+}
+
+function matchBody(key, plays, D, start) {
+  const view = S.mview[key] || 'kat';
+  const body = h('div', { class: 'mbody' });
+  const seg = h('div', { class: 'seg', style: 'display:inline-flex' },
+    [['kat', 'Kategória szerint'], ['ido', 'Időrendben']].map(([k, t]) =>
+      h('button', { 'aria-pressed': view === k, onclick: () => { S.mview[key] = k; body.replaceWith(matchBody(key, plays, D, start)); } }, t)));
+  body.append(seg);
+  if (view === 'ido') body.append(h('div', { class: 'sub' }, plays.map(p => playRow(p, D, start))));
+  else for (const cat of S.data.kategoriak) {
+    const inCat = plays.filter(p => p.kat === cat);
+    if (inCat.length) body.append(h('div', { class: 'sub' },
+      h('h3', {}, h('span', { class: 'dot', style: `background:${catColor(cat)}` }), `${cat} · ${inCat.length}×`),
+      inCat.map(p => playRow(p, D, start, false))));
+  }
+  return body;
+}
+
+function renderMatches(d, D) {
+  const search = h('input', { class: 'search', type: 'search', placeholder: 'Keresés tank vagy pálya…', value: S.mq,
+    oninput: e => { S.mq = e.target.value; renderList(); } });
+  const list = h('div');
+  const groups = d.meccsek.map((m, i) => ({ key: 'm:' + m.file, m, plays: D.plays.filter(p => p.meccs === i) })).reverse();
+  const loose = D.plays.filter(p => p.meccs == null);
+  if (loose.length) groups.push({ key: 'm:none', m: null, plays: loose });
+  function renderList() {
+    list.replaceChildren();
+    const q = S.mq.toLowerCase();
+    for (const g of groups) {
+      const m = g.m;
+      if (q && !(m ? `${m.tank} ${m.map} ${m.tag}` : 'replay nélkül').toLowerCase().includes(q)) continue;
+      const cats = S.data.kategoriak.map(c => [c, g.plays.filter(p => p.kat === c).length]).filter(x => x[1]);
+      const img = m ? h('img', { class: 'tank', src: `/ikon/${m.tag}.png`, alt: '', loading: 'lazy', onerror: e => e.target.style.visibility = 'hidden' }) : h('div', { class: 'tank' });
+      const det = h('details', { class: 'group match', open: S.open.has(g.key),
+        ontoggle: e => e.target.open ? S.open.add(g.key) : S.open.delete(g.key) },
+        h('summary', {}, img,
+          h('div', {}, h('div', { class: 'mtitle' }, m ? m.tank : 'Replay nélkül'),
+            h('div', { class: 'msub' }, m ? `${m.map} · ${fmtDate(m.start)} · ${mmss(m.end - m.start)}` : 'Ezekhez a lejátszásokhoz nem találtam replayt'),
+            h('div', { class: 'tags' }, cats.map(([c, n]) => h('span', { class: 'tag' }, h('span', { class: 'dot', style: `background:${catColor(c)}` }), c, h('b', {}, n))))),
+          h('div', { class: 'pill' }, g.plays.length, h('small', {}, 'hang'))),
+        matchBody(g.key, g.plays, D, m ? m.start : 0));
+      list.append(det);
+    }
+    if (!list.children.length) list.append(h('div', { class: 'empty' }, d.meccsek.length ? 'Nincs találat.' : 'Még nincs meccs a naplóban.'));
+  }
+  renderList();
+  return [h('div', { class: 'toolbar' }, h('div', { class: 'stamp' }, `${d.meccsek.length} meccs`), h('div', { class: 'grow' }), search), list];
+}
+
+// ---------- shell ----------
+function render() {
+  const main = document.getElementById('main');
+  const d = S.data, D = derive(d);
+  document.getElementById('stamp').textContent = 'Frissítve: ' + fmtDate(d.keszult);
+  const y = scrollY;
+  main.replaceChildren(...(d.naplo_van ? [] : [h('div', { class: 'card', style: 'margin-bottom:14px;color:var(--warn)' }, 'Még nincs naplófájl. Játssz egy meccset a naplózó moddal.')]),
+    ...(S.tab === 'osszesito' ? renderSummary(d, D) : renderMatches(d, D)));
+  scrollTo(0, y);
+}
+
+async function load() {
+  const main = document.getElementById('main');
+  for (;;) {
+    const r = await (await fetch('/api/adat')).json();
+    if (r.hiba && !r.adat) { main.replaceChildren(h('pre', { class: 'err' }, 'Hiba a feldolgozásban:\n' + r.hiba)); return; }
+    if (r.kesz) { S.data = r.adat; render(); return; }
+    await new Promise(ok => setTimeout(ok, 800));
+  }
+}
+
+document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => {
+  S.tab = b.dataset.tab;
+  document.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  if (S.data) render();
+});
+document.getElementById('refresh').onclick = async e => {
+  e.target.disabled = true; e.target.textContent = '↻ Feldolgozás…';
+  await fetch('/api/frissit', { method: 'POST' });
+  await new Promise(ok => setTimeout(ok, 300));
+  await load();
+  e.target.disabled = false; e.target.textContent = '↻ Frissítés';
+};
+setInterval(() => fetch('/api/ping').catch(() => {}), 30000);
+load();
+</script>
+</body>
+</html>

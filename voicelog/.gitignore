@@ -1,0 +1,16 @@
+# Large or downloaded tools (Python 2.7, venv, vgmstream, speech model, Edge profile)
+tools/
+# Generated from the game's sound bank by extract.py
+wav/
+lista.csv
+hallgato.html
+# Game recordings, analysis results and logs
+felvetel/
+adatok/
+jelentes.csv
+talalatok.csv
+*.log
+# Backups made by telepit.ps1
+mentes/
+# Automatic backups of nevek.csv
+nevek.csv.*
