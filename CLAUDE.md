@@ -36,5 +36,6 @@ Saját World of Tanks (EU) kliens modok egy baráti társaságnak.
 
 ## Git
 - Commit és push csak kérésre. Új munka új ágra.
+- A commit és a PR csak a felhasználó nevén megy. **Soha** ne legyen benne `Co-Authored-By: Claude` sor, „Generated with Claude Code” vagy más Claude-hivatkozás.
 - Nagy és generált fájl nem kerül gitbe (eszközök, modellek, felvételek, kibontott hangok). Lásd a modok `.gitignore` fájljait.
 - A `voicelog/nevek.csv` (a hangok beírt szövege) a gitben van, hogy mindhárman lássátok. A `.bak` mentése nincs.
